@@ -1,0 +1,14 @@
+# Build output
+/sourcebrief
+*.exe
+*.test
+*.out
+
+# Coverage
+coverage.out
+coverage.html
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
