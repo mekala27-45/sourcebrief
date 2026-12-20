@@ -14,6 +14,8 @@ supports its sentence by construction. Sentence candidates from outside
 that path, for example from a model adapter, go through a verification
 gate and get dropped when their citations do not support them.
 
+Live demo: https://mekala27-45.github.io/sourcebrief/
+
 ## Quickstart
 
 Requires Go 1.27 or newer. Standard library only, no modules to fetch.
