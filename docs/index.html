@@ -2,260 +2,439 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>sourcebrief live demo</title>
-<meta name="description" content="Interactive cited research brief demo with contradiction flags, freshness checks, and refusal on thin evidence.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sourcebrief | Aurora X2 fact check</title>
+<meta name="description" content="Compare four sample reports on the Aurora X2. Trace a sentence to its source or remove a report to check how the story changes.">
 <style>
-:root{
-  --ink:#172033;--muted:#5b657a;--paper:#fffaf2;--card:#ffffff;--line:#eadfce;
-  --navy:#14213d;--amber:#f2a541;--coral:#e4572e;--mint:#1b998b;--sky:#2d7dd2;
-  --soft-amber:#fff1d6;--soft-coral:#ffe9e1;--soft-mint:#ddf5f0;--soft-sky:#e3f0fc;
-  --shadow:0 18px 45px rgba(20,33,61,.13);--radius:22px;
+* { box-sizing:border-box }
+:root { --ink:#201f1c; --paper:#fbf8ef; --rule:#b8b0a0; --muted:#615e56; --red:#a2291e; --blue:#164477; --serif:Georgia,'Times New Roman',serif; --mono:'Courier New',monospace }
+body { background:var(--paper); color:var(--ink); margin:0 auto; width:min(94%,1320px); padding:18px 0 30px; font:16px/1.45 Arial,sans-serif }
+a { color:var(--blue); text-underline-offset:3px }
+button,input { font:inherit; color:inherit; cursor:pointer }
+button { padding:0; border:none; background:transparent }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible { outline:3px solid var(--blue); outline-offset:3px }
+h1,h2,h3,p,blockquote { margin:0 }
+h1,h2,h3,blockquote { font-family:var(--serif) }
+.small, .folio, .flag, .serial, .tag, .stamp, #summary, .topic, .line-id { font:700 .79rem/1.35 var(--mono); text-transform:uppercase; letter-spacing:.055em }
+.mast { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; border-top:4px solid; padding:11px 0 13px }
+.folio { display:flex; align-items:center; gap:10px; color:var(--red) }
+.folio svg { width:37px; height:37px; flex:none }
+.brand { font:bold clamp(2.4rem,5.6vw,4.85rem)/.95 var(--serif); letter-spacing:-.075em }
+.brand em { font-weight:400; letter-spacing:-.065em }
+.links { justify-self:end; display:flex; gap:14px; font-size:.9rem; align-items:center }
+.links a,.links button,.reset { color:var(--ink); text-decoration:underline; text-underline-offset:4px }
+.links button,.reset { min-height:38px }
+.links :hover, .reset:hover { color:var(--red) }
+.dateline,.source-head,footer,.byline,.dialog-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+.dateline { font:.8rem var(--mono); border-top:1px solid; border-bottom:3px double; padding:6px 1px }
+.dateline span { color:var(--muted) }
+.source-head { padding-top:5px; font-size:.9rem }
+.source-head p { color:var(--muted) }
+.source-head strong { margin-right:5px; color:var(--ink) }
+.reset { font-size:.86rem }
+#sources { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--ink); margin-bottom:17px }
+.source { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; padding:13px 14px; position:relative; cursor:pointer; border-left:1px solid var(--rule) }
+.source:first-child { border-left:0 }
+.source:has(input:checked) { box-shadow:inset 0 -3px var(--ink) }
+.source:hover { background:#eeeade }
+.source input { width:19px; height:19px; accent-color:var(--ink); margin:0; align-self:center }
+.source .name { font:bold clamp(1rem,1.5vw,1.25rem)/1.3 var(--serif); letter-spacing:-.02em; align-self:center }
+.source:has(input:not(:checked)) .name { text-decoration:line-through; color:var(--muted) }
+.source .serial { color:var(--blue); text-align:center; letter-spacing:0 }
+.meta { font:.79rem/1.45 Arial,sans-serif; color:var(--muted) }
+.warn { color:var(--red); font-weight:700 }
+nav { display:flex; justify-content:center; flex-wrap:wrap; gap:0 12px; border-bottom:1px solid var(--ink) }
+nav button { min-height:42px; padding:5px 14px; font-weight:600; font-size:.94rem; border-bottom:3px solid transparent }
+nav button[aria-pressed=true] { color:var(--red); border-bottom-color:var(--red) }
+nav button:hover { background:#f2eadd }
+.lead { text-align:center; margin:26px auto 22px; max-width:1060px }
+#summary { color:var(--red); margin-bottom:10px }
+h1 { font-size:clamp(2rem,4.5vw,4.2rem); line-height:1.04; text-wrap:balance; letter-spacing:-.045em }
+#deck { font:italic clamp(1rem,1.6vw,1.3rem)/1.4 var(--serif); margin:11px auto 0; max-width:850px; text-wrap:balance; color:#49463e }
+#copy { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:3px solid; padding:16px 0 18px; border-bottom:1px solid }
+#copy.single { display:block }
+article { padding:0 clamp(16px,2.1vw,32px); border-left:1px solid var(--rule); min-width:0 }
+article:first-child { border-left:none; padding-left:0 }
+article:last-child { padding-right:0 }
+.single article { max-width:760px; margin:auto; padding:8px 0 }
+.byline { margin-bottom:10px }
+.topic { color:var(--muted) }
+.flag { color:var(--red); display:flex; gap:6px; align-items:center }
+.flag::before { content:""; display:inline-block; width:7px; height:7px; border:1px solid; transform:rotate(45deg); background:currentColor }
+.flag.quiet { color:#38523d }
+.flag.quiet::before { background:none }
+article h2 { font-size:clamp(1.6rem,2.7vw,2.5rem); letter-spacing:-.045em; line-height:1.04; margin-bottom:10px }
+.claim { padding:12px 0 8px }
+.claim + .claim { border-top:1px dashed var(--rule) }
+blockquote { font-size:clamp(1.11rem,1.65vw,1.38rem); line-height:1.33; text-wrap:pretty }
+.cites { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:3px }
+.citation { color:var(--blue); font:700 .9rem var(--mono); min-height:36px; text-decoration:underline; text-underline-offset:3px }
+.citation.old { color:var(--red) }
+.citation:hover { background:#eee5cc }
+.note { font-size:.95rem; line-height:1.55; color:var(--muted); max-width:68ch }
+.aside { padding:10px 0; margin-top:12px; border-top:1px dashed var(--rule) }
+.aside .topic { margin-bottom:8px }
+.rejected h2 { color:var(--red); font-style:italic }
+#notes { padding:13px 0; display:flex; justify-content:space-between; gap:8px 30px; flex-wrap:wrap; font-size:.89rem; color:var(--muted) }
+details { border-top:1px solid var(--rule); padding:0 0 5px }
+summary { cursor:pointer; font:bold 1.13rem var(--serif); padding:12px 0 }
+details p { max-width:87ch; font-size:.95rem; margin:0 0 12px }
+footer { border-top:3px double; font-size:.87rem; padding-top:12px }
+footer .brand { font-size:1.65rem }
+dialog { border:1px solid var(--ink); width:min(92%,675px); max-height:88dvh; background:var(--paper); color:var(--ink); padding:clamp(14px,4vw,34px); box-shadow:6px 6px 0 #26231d }
+dialog::backdrop { background:#201f1c99 }
+.dialog-head { border-top:3px solid; margin-bottom:14px; border-bottom:1px solid var(--rule) }
+.dialog-head button { min-height:44px; font-weight:bold; padding:4px 0 4px 12px }
+.stamp { color:var(--red) }
+dialog h2 { font-size:clamp(1.5rem,4vw,2.2rem); line-height:1.1; letter-spacing:-.04em }
+#origin { margin:8px 0 12px }
+#passage { font:1.14rem/1.6 var(--serif); white-space:pre-wrap; margin:18px 0; overflow-wrap:anywhere }
+mark { background:#ffe199; color:var(--ink) }
+.line-id { margin:12px 0; color:var(--blue) }
+dialog a { overflow-wrap:anywhere }
+.sr { position:absolute; clip-path:inset(50%); height:1px; width:1px; overflow:hidden }
+@media(max-width:960px) {
+  #sources { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .source:nth-child(3) { border-left:0 }
+  .source:nth-child(n+3) { border-top:1px solid var(--rule) }
+  .source:has(input:checked) { box-shadow:inset 3px 0 var(--ink) }
+  .source .name { font-size:1.12rem }
+  nav { gap:0 5px }
+  nav button { padding:5px 9px }
+  .links { flex-direction:column; gap:0; align-items:end }
+  .byline { gap:6px }
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(180deg,#fff7e8 0,#fffdf8 34%,#f4f8fb 100%)}
-a{color:inherit}
-button{font:inherit}
-:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:10px}
-.wrap{width:min(1120px,calc(100% - 32px));margin:0 auto}
-.hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(circle at 88% 12%,rgba(242,165,65,.95),transparent 28%),radial-gradient(circle at 8% 96%,rgba(27,153,139,.85),transparent 32%),linear-gradient(135deg,#101b33 0,#1d355f 52%,#7a341f 118%);padding:54px 0 86px}
-.hero:before,.hero:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.18);border-radius:50%;animation:float 9s ease-in-out infinite}
-.hero:before{width:340px;height:340px;right:-110px;top:-150px}
-.hero:after{width:210px;height:210px;left:-80px;bottom:-130px;animation-delay:-4s}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(16px)}}
-.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:7px 12px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.12);font-size:.82rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
-.eyebrow i{width:8px;height:8px;border-radius:50%;background:#7bf1d3;box-shadow:0 0 0 5px rgba(123,241,211,.18)}
-h1{margin:18px 0 10px;font-size:clamp(3rem,9vw,6.4rem);line-height:.92;letter-spacing:-.065em}
-.lede{max-width:720px;margin:0;color:#e8eef9;font-size:clamp(1.05rem,2.4vw,1.35rem);line-height:1.55}
-.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-.badge{padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);font-weight:700;font-size:.9rem}
-.stats{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-52px}
-.stat{background:rgba(255,255,255,.96);border:1px solid rgba(234,223,206,.9);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;transition:transform .25s ease,box-shadow .25s ease}
-.stat:hover{transform:translateY(-4px);box-shadow:0 24px 55px rgba(20,33,61,.17)}
-.stat b{display:block;font-size:2rem;letter-spacing:-.04em}
-.stat span{color:var(--muted);font-weight:650}
-.stat:nth-child(1) b{color:var(--coral)}.stat:nth-child(2) b{color:var(--mint)}.stat:nth-child(3) b{color:var(--amber)}.stat:nth-child(4) b{color:var(--sky)}
-main{padding:34px 0 54px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,4vw,34px)}
-.panel + .panel{margin-top:22px}
-.kicker{margin:0 0 8px;color:var(--coral);font-size:.8rem;font-weight:850;letter-spacing:.11em;text-transform:uppercase}
-h2{margin:0;font-size:clamp(1.65rem,4vw,2.35rem);letter-spacing:-.04em}
-.sub{color:var(--muted);line-height:1.6;max-width:760px}
-.presets{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
-.preset{border:1px solid #d9cdb9;background:#fffaf2;color:var(--ink);border-radius:999px;padding:11px 16px;font-weight:800;cursor:pointer;transition:all .22s ease}
-.preset:hover{transform:translateY(-2px);border-color:var(--amber)}
-.preset[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 10px 24px rgba(20,33,61,.24)}
-.question{border-left:5px solid var(--amber);background:var(--soft-amber);border-radius:16px;padding:16px 18px;font-size:1.05rem;line-height:1.55}
-.grid{display:grid;grid-template-columns:1.18fr .82fr;gap:22px;margin-top:22px}
-.brief-list{display:grid;gap:12px}
-.sentence{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:18px;background:#fffdf8;animation:rise .45s ease both}
-.sentence:nth-child(2){animation-delay:.05s}.sentence:nth-child(3){animation-delay:.1s}.sentence:nth-child(4){animation-delay:.15s}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.num{flex:0 0 32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--navy);color:#fff;font-weight:850}
-.sentence p{margin:2px 0 10px;line-height:1.55;font-weight:650}
-.cites{display:flex;flex-wrap:wrap;gap:7px}
-.cite{border:0;border-radius:999px;padding:6px 10px;background:var(--soft-sky);color:#174d7d;font-size:.82rem;font-weight:850;cursor:pointer;transition:transform .18s ease,background .18s ease}
-.cite:hover{transform:translateY(-1px);background:#cfe6fb}
-.cite.conflict{background:var(--soft-coral);color:#8f2d12}
-.flag{border-radius:18px;padding:16px;margin-bottom:12px;border:1px solid}
-.flag.warn{background:#fff4e5;border-color:#f3cf9a}.flag.bad{background:#fff0ea;border-color:#f2b9a5}.flag.good{background:#e9f8f4;border-color:#a9ddd2}
-.flag h3{margin:0 0 7px;font-size:1rem}.flag p{margin:0;color:#465166;line-height:1.55}
-.meter{height:10px;background:#edf0f4;border-radius:999px;overflow:hidden;margin-top:12px}
-.meter i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--mint),var(--amber),var(--coral));transition:width .8s cubic-bezier(.2,.8,.2,1)}
-.source-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
-.source{border:1px solid var(--line);border-radius:20px;padding:18px;background:#fff;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
-.source:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(20,33,61,.11)}
-.source.active{border-color:var(--sky);box-shadow:0 0 0 4px rgba(45,125,210,.14)}
-.source h3{margin:12px 0 8px;font-size:1.02rem;line-height:1.35}
-.source p{margin:0;color:var(--muted);line-height:1.55;font-size:.94rem}
-.pill{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:.76rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
-.fresh{background:var(--soft-mint);color:#0d655b}.aging{background:var(--soft-amber);color:#85520a}.stale{background:var(--soft-coral);color:#8f2d12}
-.claim{margin-top:14px;padding:12px;border-radius:14px;background:#f7f9fc;color:#33415c;line-height:1.5;font-size:.92rem}
-.claim mark{background:#ffe08a;border-radius:4px;padding:1px 3px}
-.refusal{display:none;border:1px dashed #d98a6d;background:linear-gradient(135deg,#fff4ec,#fffaf2);border-radius:22px;padding:24px;margin-top:22px}
-.refusal.show{display:block;animation:rise .4s ease both}
-.refusal h3{margin:0 0 8px;font-size:1.35rem}.refusal p{margin:0;color:var(--muted);line-height:1.65}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
-.feature{padding:20px;border-radius:20px;background:#f7f9fc;border:1px solid #e5ebf2}
-.feature b{display:block;margin-bottom:8px}.feature p{margin:0;color:var(--muted);line-height:1.6}
-footer{padding:28px 0 42px;color:var(--muted)}
-.footer-card{display:flex;justify-content:space-between;gap:18px;align-items:center;background:var(--navy);color:#fff;border-radius:24px;padding:24px;box-shadow:var(--shadow)}
-.footer-card p{margin:5px 0 0;color:#cbd6ea;line-height:1.55}
-.repo{flex:0 0 auto;background:#fff;color:var(--navy);text-decoration:none;font-weight:900;padding:12px 16px;border-radius:999px;transition:transform .2s ease}
-.repo:hover{transform:translateY(-2px)}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:860px){.stats,.source-grid{grid-template-columns:repeat(2,1fr)}.grid,.features{grid-template-columns:1fr}.hero{padding-top:42px}}
-@media(max-width:540px){.wrap{width:min(100% - 22px,1120px)}.stats,.source-grid{grid-template-columns:1fr}.stat{padding:17px}.footer-card{align-items:flex-start;flex-direction:column}.preset{flex:1 1 100%}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+@media(max-width:740px) {
+  body { padding-top:9px; width:92% }
+  .mast { grid-template-columns:1fr auto; padding:6px 0 }
+  .folio, .dateline span { display:none }
+  .links { flex-direction:row; gap:10px; align-items:center }
+  .brand { font-size:clamp(2rem,8vw,3rem) }
+  #copy { display:block; padding:0 }
+  article,article:first-child,article:last-child { padding:15px 0; border:0 }
+  article+article { border-top:1px solid var(--ink) }
+  article h2 { margin-bottom:0; font-size:1.85rem }
+  .claim { padding:10px 0 4px }
+  .citation { min-height:44px; padding-inline:4px }
+  .lead { margin:18px auto }
+  .source-head { gap:0 }
+  .source-head p { flex:1 }
+  .source { gap:5px 7px; padding:10px }
+  .source .name { font-size:1rem }
+  .source .meta { font-size:.75rem }
+  nav button { min-height:44px; font-size:.88rem }
+  #sources { margin-bottom:7px }
+  .source-head { font-size:.81rem }
+  .source-head p { padding:6px 4px 7px 0 }
+}
+@media(max-width:490px) {
+  .source { align-content:start; gap:4px 6px; padding:9px }
+  .source .meta { grid-column:1/-1 }
+  .source .serial { position:absolute; right:9px; top:10px }
+  .source .name { padding-right:18px; overflow-wrap:anywhere }
+  .source input { width:17px; height:17px }
+  .dateline { font-size:.71rem }
+  .links { font-size:.81rem }
+  nav { display:grid; grid-template-columns:repeat(5,1fr); gap:0 }
+  nav button { font-size:.82rem; padding:5px 2px; line-height:1.25; overflow-wrap:anywhere }
+  footer { font-size:.8rem }
+  .source-head strong { display:block }
+}
+@media(max-width:380px) {
+  .links { flex-direction:column-reverse; gap:0 }
+  nav { grid-template-columns:repeat(6,1fr) }
+  nav button { grid-column:span 2 }
+  nav button:nth-child(n+4) { grid-column:span 3 }
+}
+@media print {
+  body { width:100%; padding:0; background:white }
+  nav,.links,.reset,details,#help,dialog,.source input { display:none }
+  .source:has(input:not(:checked)) { display:none }
+  .source { box-shadow:none!important; display:block }
+  #sources,.mast { display:flex; justify-content:space-between }
+  .claim,article { break-inside:avoid }
+  .citation { text-decoration:none }
+  .source .serial { display:inline }
+  #copy { display:block }
+  article { border:none; padding:14px 0; border-top:1px solid }
+}
 </style>
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <span class="eyebrow"><i></i> Live demo</span>
-    <h1>sourcebrief</h1>
-    <p class="lede">A research brief that shows its work. Every sentence carries citations, disagreements stay visible, stale sources get flagged, and thin evidence gets a clear refusal.</p>
-    <div class="badges" aria-label="Highlights">
-      <span class="badge">Claim level citations</span>
-      <span class="badge">Contradiction flags</span>
-      <span class="badge">Freshness checks</span>
-      <span class="badge">Go standard library</span>
+<header>
+  <div class="mast">
+    <div class="folio">
+      <svg viewBox="0 0 40 40" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2">
+        <circle cx="17" cy="17" r="14"/><path d="m27 27 11 11" stroke-width="4"/><path d="M9 11h16M9 17h16M9 23h10"/>
+      </svg>
+      Research<br>desk
     </div>
+    <div class="brand">Source<em>brief</em></div>
+    <div class="links">
+      <button id="print">Print brief</button>
+      <a href="https://github.com/mekala27-45/sourcebrief">GitHub ↗</a>
+    </div>
+  </div>
+  <div class="dateline">
+    <strong>Sample edition</strong><span>Product reporting &nbsp; / &nbsp; Aurora X2</span>
+    <time datetime="2026-12-19">As of 19 Dec 2026</time>
   </div>
 </header>
-
-<div class="wrap">
-  <section class="stats" aria-label="Demo summary">
-    <article class="stat"><b>4</b><span>sources checked</span></article>
-    <article class="stat"><b>16</b><span>claims extracted</span></article>
-    <article class="stat"><b>3</b><span>contradictions flagged</span></article>
-    <article class="stat"><b>1.000</b><span>citation precision in evaluation</span></article>
-  </section>
-
-  <main>
-    <section class="panel" aria-labelledby="demo-title">
-      <p class="kicker">Try the brief</p>
-      <h2 id="demo-title">One question. Four sources. No hidden disagreement.</h2>
-      <p class="sub">Pick a scenario. Select any citation chip to highlight the source card behind that sentence.</p>
-      <div class="presets" role="group" aria-label="Demo scenarios">
-        <button class="preset" type="button" data-mode="full" aria-pressed="true">Full cited brief</button>
-        <button class="preset" type="button" data-mode="price" aria-pressed="false">Price conflict</button>
-        <button class="preset" type="button" data-mode="thin" aria-pressed="false">Thin evidence refusal</button>
-      </div>
-      <div class="question" id="question"></div>
-      <p class="sr-only" id="live" aria-live="polite"></p>
-
-      <div class="grid" id="briefGrid">
-        <div>
-          <h3>Brief sentences</h3>
-          <div class="brief-list" id="briefList"></div>
-        </div>
-        <aside aria-label="Checks">
-          <h3>Checks</h3>
-          <div id="flags"></div>
-        </aside>
-      </div>
-
-      <div class="refusal" id="refusal" role="status">
-        <h3>Brief refused: evidence is too thin</h3>
-        <p>Only one relevant claim was found, and it rests on a single source. The next step is to add an independent source or narrow the question. No sentence was written around the gap.</p>
-      </div>
-    </section>
-
-    <section class="panel" aria-labelledby="sources-title">
-      <p class="kicker">Source trail</p>
-      <h2 id="sources-title">Freshness stays attached to every claim</h2>
-      <p class="sub">Reference date for this sample is December 19, 2026. Stale evidence can still appear, but it never appears silently.</p>
-      <div class="source-grid" id="sourceGrid"></div>
-      <div class="features">
-        <article class="feature"><b>Exact spans</b><p>Each citation points to the sentence span in the original source file, front matter included.</p></article>
-        <article class="feature"><b>Both sides shown</b><p>A selected claim pulls in its contradiction partner, so one side never stands alone.</p></article>
-        <article class="feature"><b>Verification gate</b><p>Candidate sentences with unsupported citations get dropped before the brief is written.</p></article>
-      </div>
-    </section>
-  </main>
-</div>
-
-<footer>
-  <div class="wrap">
-    <div class="footer-card">
-      <div>
-        <strong>Run the full project locally</strong>
-        <p>Demo, evaluation, and tests run with one Go command each. Standard library only.</p>
-      </div>
-      <a class="repo" href="https://github.com/mekala27-45/sourcebrief">View repository</a>
-    </div>
+<main>
+  <noscript>Enable JavaScript to compare the four sample documents or use the Go project on GitHub.</noscript>
+  <div class="source-head">
+    <p id="instructions"><strong>Choose your sources.</strong> Remove one to see which claims still hold.</p>
+    <button class="reset" id="reset">Include all</button>
   </div>
+  <div id="sources" role="group" aria-labelledby="instructions"></div>
+  <nav aria-label="Questions">
+    <button data-mode="full" aria-pressed="true">Full brief</button>
+    <button data-mode="price">Price</button>
+    <button data-mode="battery">Battery</button>
+    <button data-mode="maps">Maps</button>
+    <button data-mode="warranty">Warranty</button>
+  </nav>
+  <section class="lead" aria-labelledby="headline">
+    <p id="summary"></p>
+    <h1 id="headline"></h1>
+    <p id="deck"></p>
+  </section>
+  <div role="status" class="sr" id="live"></div>
+  <section id="copy" aria-label="Findings"></section>
+  <div id="notes">
+    <p id="help">Select a numbered citation to see the original sentence in context.</p>
+    <p id="age"></p>
+  </div>
+  <details>
+    <summary>How this edition was checked</summary>
+    <p>The four sample documents are part of the <a href="https://github.com/mekala27-45/sourcebrief/tree/main/examples">Aurora X2 example</a>. This page groups selected excerpts by topic and value in your browser. Each sentence comes from the first matching source. The numbers below it link to every included source reporting that value.</p>
+    <p>Two relevant sources are required for a brief on the selected question. The full brief considers all three topics together and marks findings with only one source. A disagreement shows both versions. Agreement alone cannot establish which account is true.</p>
+    <p>Age is measured against 19 December 2026. A report older than 182 days is aging. After 365 days it is stale. Older reports stay in the brief until you remove them.</p>
+    <p>The <a href="https://github.com/mekala27-45/sourcebrief#quickstart">Go program</a> extracts and ranks claims from local files, checks conflicting values and drops unsupported candidate sentences. This sample uses a fixed set of excerpts. It does not run the Go engine.</p>
+  </details>
+</main>
+<footer>
+  <span class="brand">Source<em>brief</em></span>
+  <a href="https://github.com/mekala27-45/sourcebrief/blob/main/docs/architecture.md">Architecture</a>
+  <a href="https://github.com/mekala27-45/sourcebrief#evaluation">Evaluation cases ↗</a>
 </footer>
-
-<script>
-const sources=[
- {id:"S1",title:"Aurora X2 vendor specification",date:"Nov 2, 2026",fresh:"Fresh",cls:"fresh",claim:"The Aurora X2 costs 1200 dollars. The Aurora X2 battery lasts 18 hours. The Aurora X2 supports offline maps."},
- {id:"S2",title:"Aurora X2 retailer listing",date:"Dec 1, 2026",fresh:"Fresh",cls:"fresh",claim:"The price of the Aurora X2 is 1450 dollars. The battery life of the Aurora X2 is 18 hours."},
- {id:"S3",title:"Aurora X2 field review",date:"Sep 20, 2026",fresh:"Aging",cls:"aging",claim:"The Aurora X2 costs 1200 dollars. The Aurora X2 battery lasts 14 hours. The Aurora X2 does not support offline maps."},
- {id:"S4",title:"Portable power industry report",date:"Mar 1, 2024",fresh:"Stale",cls:"stale",claim:"The Aurora X2 costs 1200 dollars. The Aurora X2 battery lasts 18 hours."}
+<dialog id="evidence" aria-labelledby="title">
+  <div class="dialog-head">
+    <span class="stamp" id="source-id"></span>
+    <form method="dialog"><button>Close ×</button></form>
+  </div>
+  <h2 id="title"></h2>
+  <p class="note" id="origin"></p>
+  <p id="passage"></p>
+  <p class="line-id" id="location"></p>
+  <a id="file" target="_blank" rel="noopener"></a>
+</dialog>
+<script id="model">
+'use strict';
+const files = [
+  {
+    "file": "01-vendor-spec.md",
+    "short": "Vendor specification",
+    "raw": "---\ntitle: Aurora X2 vendor specification\ndate: 2026-11-02\nurl: https://example.com/aurora-x2/specification\n---\n# Aurora X2 specification\n\nThe Aurora X2 costs 1200 dollars.\nThe Aurora X2 battery lasts 18 hours.\nThe Aurora X2 supports offline maps.\nThe Aurora X2 weighs 2 kilograms.\nThe Aurora X2 case is recycled aluminum.\n"
+  },
+  {
+    "file": "02-retailer-listing.md",
+    "short": "Retailer listing",
+    "raw": "---\ntitle: Aurora X2 retailer listing\ndate: 2026-12-01\nurl: https://example.com/shop/aurora-x2\n---\n# Aurora X2 listing\n\nThe price of the Aurora X2 is 1450 dollars.\nThe battery life of the Aurora X2 is 18 hours.\nThe Aurora X2 ships in a recycled box.\nThe Aurora X2 includes a charging cable.\n"
+  },
+  {
+    "file": "03-field-review.md",
+    "short": "Field review",
+    "raw": "---\ntitle: Aurora X2 field review\ndate: 2026-09-20\nurl: https://example.com/reviews/aurora-x2-field-test\n---\n# Aurora X2 field review\n\nThe Aurora X2 costs 1200 dollars.\nThe Aurora X2 battery lasts 14 hours.\nThe Aurora X2 does not support offline maps.\nThe Aurora X2 screen is bright outdoors.\n"
+  },
+  {
+    "file": "04-industry-report.md",
+    "short": "Industry report",
+    "raw": "---\ntitle: Portable power industry report\ndate: 2024-03-01\nurl: https://example.com/reports/portable-power-2024\n---\n# Portable power report\n\nThe Aurora X2 costs 1200 dollars.\nThe Aurora X2 battery lasts 18 hours.\nThe portable power market grows each year.\n"
+  }
 ];
-const modes={
- full:{
-  question:"How much does the Aurora X2 cost, how long does the Aurora X2 battery last, and does the Aurora X2 support offline maps?",
-  sentences:[
-   {text:"The Aurora X2 costs 1200 dollars.",cites:["S1","S3","S4"]},
-   {text:"The price of the Aurora X2 is 1450 dollars.",cites:["S2"],conflict:true},
-   {text:"The Aurora X2 battery lasts 18 hours.",cites:["S1","S2","S4"]},
-   {text:"The Aurora X2 battery lasts 14 hours.",cites:["S3"],conflict:true},
-   {text:"The Aurora X2 supports offline maps.",cites:["S1"]},
-   {text:"The Aurora X2 does not support offline maps.",cites:["S3"],conflict:true}
-  ],
-  flags:[
-   {cls:"bad",title:"3 contradictions flagged",body:"Price, battery duration, and offline maps support disagree across sources. Both sides stay in the brief.",meter:100},
-   {cls:"warn",title:"1 stale source flagged",body:"The industry report is from March 2024. Its claims remain visible with a stale warning.",meter:25},
-   {cls:"good",title:"Citation coverage complete",body:"Every brief sentence carries at least one source citation with an exact claim span.",meter:100}
-  ],refuse:false,announce:"Full cited brief loaded with three contradiction flags."
- },
- price:{
-  question:"How much does the Aurora X2 cost?",
-  sentences:[
-   {text:"The Aurora X2 costs 1200 dollars.",cites:["S1","S3","S4"]},
-   {text:"The price of the Aurora X2 is 1450 dollars.",cites:["S2"],conflict:true}
-  ],
-  flags:[
-   {cls:"bad",title:"Price disagreement",body:"Three sources say 1200 dollars. One retailer listing says 1450 dollars. The brief shows the split instead of picking a winner.",meter:75},
-   {cls:"warn",title:"Freshness note",body:"One agreeing source is stale, so the agreement count should be read with that warning attached.",meter:25}
-  ],refuse:false,announce:"Price conflict loaded. Three sources agree and one disagrees."
- },
- thin:{
-  question:"What warranty period covers the Aurora X2 charging cable?",
-  sentences:[],flags:[
-   {cls:"warn",title:"Relevant evidence",body:"One relevant claim from one source. The minimum evidence rule blocks the brief.",meter:20}
-  ],refuse:true,announce:"Thin evidence refusal loaded."
- }
+const questions = {
+  full: 'How much does the Aurora X2 cost, how long does the Aurora X2 battery last, and does the Aurora X2 support offline maps?',
+  price: 'How much does the Aurora X2 cost?',
+  battery: 'How long does the Aurora X2 battery last?',
+  maps: 'Does the Aurora X2 support offline maps?',
+  warranty: 'What warranty period covers the Aurora X2 charging cable?'
 };
-const question=document.getElementById("question");
-const briefList=document.getElementById("briefList");
-const flags=document.getElementById("flags");
-const refusal=document.getElementById("refusal");
-const briefGrid=document.getElementById("briefGrid");
-const live=document.getElementById("live");
-const sourceGrid=document.getElementById("sourceGrid");
+const topics = {
+  price: {name:'Price', labels:['$1,200','$1,450']},
+  battery: {name:'Battery life', labels:['18 hours','14 hours']},
+  maps: {name:'Offline maps', labels:['Supported','Unsupported']}
+};
 
-sourceGrid.innerHTML=sources.map(s=>`
- <article class="source" id="source-${s.id}">
-   <span class="pill ${s.cls}">${s.fresh}</span>
-   <h3>${s.id} · ${s.title}</h3>
-   <p>${s.date}</p>
-   <div class="claim">${s.claim}</div>
- </article>`).join("");
-
-function highlight(id){
- document.querySelectorAll(".source").forEach(el=>el.classList.toggle("active",el.id==="source-"+id));
- const el=document.getElementById("source-"+id);
- if(el) el.scrollIntoView({behavior:"smooth",block:"nearest"});
- live.textContent="Source "+id+" highlighted.";
-}
-function render(mode){
- const data=modes[mode];
- question.textContent=data.question;
- briefList.innerHTML=data.sentences.map((s,i)=>`
-  <article class="sentence">
-    <span class="num">${i+1}</span>
-    <div><p>${s.text}</p><div class="cites">${s.cites.map(c=>`<button type="button" class="cite ${s.conflict?"conflict":""}" data-source="${c}" aria-label="Highlight source ${c}">[${c}]</button>`).join("")}</div></div>
-  </article>`).join("");
- flags.innerHTML=data.flags.map(f=>`
-  <article class="flag ${f.cls}"><h3>${f.title}</h3><p>${f.body}</p><div class="meter" aria-hidden="true"><i data-width="${f.meter}"></i></div></article>`).join("");
- refusal.classList.toggle("show",data.refuse);
- briefGrid.style.display=data.refuse?"none":"grid";
- document.querySelectorAll(".cite").forEach(btn=>btn.addEventListener("click",()=>highlight(btn.dataset.source)));
- requestAnimationFrame(()=>document.querySelectorAll(".meter i").forEach(bar=>bar.style.width=bar.dataset.width+"%"));
- live.textContent=data.announce;
-}
-document.querySelectorAll(".preset").forEach(btn=>{
- btn.addEventListener("click",()=>{
-  document.querySelectorAll(".preset").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
-  render(btn.dataset.mode);
- });
+// Each tuple selects a source, a sentence in its body and an editorial grouping.
+// Quotes and UTF-8 byte positions come from the original example text above.
+const references = {
+  price:   [[1,1,0], [2,1,1], [3,1,0], [4,1,0]],
+  battery: [[1,2,0], [2,2,0], [3,2,1], [4,2,0]],
+  maps:    [[1,3,0], [3,3,1]],
+  warranty: []
+};
+const bytes = s => new TextEncoder().encode(s).length;
+const sources = files.map(({file,short,raw},i) => {
+  const title = raw.match(/^title: (.+)$/m)[1];
+  const date = raw.match(/^date: (.+)$/m)[1];
+  const days = (Date.parse('2026-12-19') - Date.parse(date)) / 86400000;
+  const freshness = days>365 ? 'Stale' : days>182 ? 'Aging' : 'Fresh';
+  const published = new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const body = raw.slice(raw.indexOf('\n\n') + 2).trimEnd();
+  return {id:i+1, title, short, file, raw, body, days, published, freshness};
 });
-render("full");
+function excerpt([id,n,value]) {
+  const source = sources[id-1];
+  const text = source.body.split('\n')[n-1];
+  const index = source.raw.indexOf(text,source.raw.indexOf(source.body));
+  const prefix = source.raw.slice(0,index);
+  const start = bytes(prefix);
+  const line = prefix.split('\n').length;
+  return {source,text,value,line,start,end:start+bytes(text)};
+}
+function compose(mode,ids) {
+  const included = sources.filter(s=>ids.includes(s.id));
+  const visible = mode==='full' ? Object.keys(topics) : [mode];
+  const relevant = new Set();
+  const sections = visible.map(key=>{
+    const groups = new Map();
+    const claims = references[key].filter(([id])=>ids.includes(id)).map(excerpt);
+    for (const claim of claims) {
+      relevant.add(claim.source.id);
+      if (!groups.has(claim.value)) groups.set(claim.value,[]);
+      groups.get(claim.value).push(claim);
+    }
+    const sides = [...groups].sort(([a],[b])=>a-b).map(([value,citations])=>({
+      heading:topics[key].labels[value], sentence:citations[0].text, citations
+    }));
+    return {key, sides, count:claims.length};
+  });
+  const conflicts = sections.filter(section=>section.sides.length>1).length;
+  const stale = included.filter(s=>s.freshness==='Stale').length;
+  const context = mode==='warranty' && ids.includes(2) ? excerpt([2,4]) : null;
+  let refusal = '';
+  if (!included.length) refusal = 'No sources are selected. Include two reports that address the question.';
+  else if (mode==='warranty') refusal = context
+    ? 'The listing mentions a charging cable but gives no warranty period. None of the selected reports states how long coverage lasts.'
+    : 'None of the selected reports gives a warranty period for the charging cable.';
+  else if (relevant.size===0) refusal = 'None of the selected reports addresses this question. Include the vendor specification and field review to check offline maps.';
+  else if (relevant.size===1) refusal = 'Only one selected report addresses this question. Include a second relevant source before drawing a conclusion.';
+  return {mode, included, relevant:relevant.size, stale, conflicts, context, refusal, sections:refusal?[]:sections};
+}
+</script>
+<script>
+'use strict';
+const $ = id=>document.getElementById(id);
+const make = (tag,text,cls)=>{
+  const element = document.createElement(tag);
+  if (text!==undefined) element.textContent=text;
+  if (cls) element.className=cls;
+  return element;
+};
+const number = n=>String(n).padStart(2,'0');
+const buttons = document.querySelectorAll('[data-mode]');
+let mode = 'full';
+const controls = sources.map(s=>{
+  const label = make('label',undefined,'source');
+  const check = make('input');
+  check.type='checkbox';
+  check.checked=true;
+  check.onchange=render;
+  check.setAttribute('aria-label','Include source '+s.id+', '+s.title+', '+s.published+', '+s.freshness);
+  const meta = make('span',s.published+' · ','meta');
+  meta.append(make('span',s.freshness,s.freshness==='Stale'?'warn':''));
+  label.append(check,make('span',s.short,'name'),make('span',number(s.id),'serial'),meta);
+  $('sources').append(label);
+  return check;
+});
+
+function showEvidence(quote) {
+  const {source,text,line,start,end} = quote;
+  $('source-id').textContent = 'Source '+number(source.id);
+  $('title').textContent = source.title;
+  $('origin').textContent = source.published+' · '+source.days+' days old · '+source.freshness;
+  const index = source.body.indexOf(text);
+  $('passage').replaceChildren(source.body.slice(0,index),make('mark',text),source.body.slice(index+text.length));
+  $('location').textContent = 'Line '+line+' · UTF-8 bytes ['+start+', '+end+')';
+  $('file').textContent = 'Open '+source.file+' on GitHub ↗';
+  $('file').href = 'https://github.com/mekala27-45/sourcebrief/blob/main/examples/'+source.file+'#L'+line;
+  $('evidence').showModal();
+}
+
+function claim(sentence,citations) {
+  const block = make('div',undefined,'claim');
+  const links = make('div',undefined,'cites');
+  for (const quote of citations) {
+    const s=quote.source;
+    const old=s.freshness==='Stale';
+    const link=make('button','['+number(s.id)+']'+(old?' stale':''),old?'citation old':'citation');
+    link.setAttribute('aria-label','View '+s.title+', line '+quote.line+', '+s.freshness);
+    link.setAttribute('aria-haspopup','dialog');
+    link.onclick=()=>showEvidence(quote);
+    links.append(link);
+  }
+  block.append(make('blockquote','“'+sentence+'”'),links);
+  return block;
+}
+
+function finding(section) {
+  const {key,sides,count} = section;
+  const article = make('article');
+  article.setAttribute('aria-label',topics[key].name);
+  const line = make('div',undefined,'byline');
+  const disputed = sides.length>1;
+  const status = disputed?'Disputed':count>1?'Agreement':count===1?'One source':'No account';
+  line.append(make('span',topics[key].name,'topic'),make('span',status,disputed?'flag':'flag quiet'));
+  const heading = sides.map(side=>side.heading).join(' or ')+'?';
+  article.append(line,make('h2',disputed?heading:sides[0]?.heading||'Unreported'));
+  for (const side of sides) article.append(claim(side.sentence,side.citations));
+  if (!count) article.append(make('p','Neither selected report discusses offline maps.','note'));
+  if (count===1) article.append(make('p','No second account for this detail.','note'));
+  return article;
+}
+
+function render() {
+  const ids = sources.filter((s,i)=>controls[i].checked).map(s=>s.id);
+  const data = compose(mode,ids);
+  for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  const {conflicts,refusal,stale,context} = data;
+  const summary = ids.length+' of 4 sources · '+(refusal?'Brief withheld':
+    conflicts+' disagreement'+(conflicts===1?'':'s'));
+  const headline = mode!=='full' ? questions[mode] : refusal ? 'What can we report on the Aurora X2?'
+    : conflicts===3 ? 'The Aurora X2 reports disagree on all three counts'
+    : conflicts===2 ? 'Two Aurora X2 claims remain in dispute'
+    : conflicts===1 ? 'One Aurora X2 claim remains in dispute'
+    : 'The selected reports show no conflicting claims';
+  $('summary').textContent=summary;
+  $('headline').textContent=headline;
+  $('deck').textContent=mode==='full' ? questions.full : refusal ? 'Evidence review' :
+    conflicts ? 'The selected reports give different answers. Both accounts appear below.' :
+    'The selected reports give the same answer.';
+  $('live').textContent=summary+'. '+headline+' '+refusal;
+  $('age').textContent=stale?'The March 2024 industry report is stale.':'No stale sources selected.';
+  $('age').className=stale?'warn':'';
+  $('help').hidden=Boolean(refusal&&!context);
+  const copy=$('copy');
+  copy.replaceChildren();
+  copy.className=mode==='full'&&!refusal?'':'single';
+  if (refusal) {
+    const article=make('article',undefined,'rejected');
+    article.append(make('h2','Insufficient evidence'),make('p',refusal,'note'));
+    if (context) {
+      const related=make('div',undefined,'aside');
+      related.append(make('p','Related mention only','topic'),claim(context.text,[context]));
+      article.append(related);
+    }
+    copy.append(article);
+  } else {
+    for (const section of data.sections) copy.append(finding(section));
+  }
+}
+for (const b of buttons) b.onclick=()=>{ mode=b.dataset.mode; render(); };
+$('reset').onclick=()=>{ for(const input of controls) input.checked=true; render(); };
+$('print').onclick=()=>window.print();
+render();
 </script>
 </body>
 </html>
