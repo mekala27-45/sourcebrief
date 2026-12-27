@@ -151,6 +151,14 @@ dialog a { overflow-wrap:anywhere }
   nav button { grid-column:span 2 }
   nav button:nth-child(n+4) { grid-column:span 3 }
 }
+.forecast { margin-top:16px; border-block:1px solid var(--ink); padding:0 12px; background:#f2ebd9 }
+.forecast summary { color:var(--blue); padding-block:15px }
+#alternatives { padding-bottom:12px }
+#alternatives button { display:grid; width:100%; text-align:left; grid-template-columns:1fr 1.5fr; gap:10px; align-items:center; padding:13px 6px; border:0; border-top:1px solid var(--rule); background:transparent; color:var(--ink); font:inherit; cursor:pointer }
+#alternatives button:hover,#alternatives button:focus-visible { background:var(--paper) }
+#alternatives strong { font:bold 1.07rem var(--serif); color:var(--blue) }
+#alternatives span { font-size:.9rem }
+@media(max-width:620px){ #alternatives button { grid-template-columns:1fr; gap:4px } }
 @media print {
   body { width:100%; padding:0; background:white }
   nav,.links,.reset,details,#help,dialog,.source input { display:none }
@@ -199,6 +207,11 @@ dialog a { overflow-wrap:anywhere }
     <button data-mode="maps">Maps</button>
     <button data-mode="warranty">Warranty</button>
   </nav>
+  <details class="forecast">
+    <summary>What would change with one different source?</summary>
+    <p>Each row previews a single change to your current selection. Fewer disagreements can mean less evidence. Select a row to apply it.</p>
+    <div id="alternatives"></div>
+  </details>
   <section class="lead" aria-labelledby="headline">
     <p id="summary"></p>
     <h1 id="headline"></h1>
@@ -327,6 +340,18 @@ function compose(mode,ids) {
   else if (relevant.size===1) refusal = 'Only one selected report addresses this question. Include a second relevant source before drawing a conclusion.';
   return {mode, included, relevant:relevant.size, stale, conflicts, context, refusal, sections:refusal?[]:sections};
 }
+
+function alternatives(mode, ids) {
+  return sources.map(source=>{
+    const remove = ids.includes(source.id);
+    const next = remove ? ids.filter(id=>id!==source.id) : [...ids,source.id];
+    const result = compose(mode,next);
+    const disputes = result.sections.filter(s=>s.sides.length>1).map(s=>topics[s.key].name);
+    const outcome = result.refusal ? 'Brief withheld' :
+      disputes.length ? 'Disputed · '+disputes.join(', ') : 'No disputes';
+    return {source, remove, outcome, relevant:result.relevant};
+  });
+}
 </script>
 <script>
 'use strict';
@@ -399,9 +424,24 @@ function finding(section) {
   return article;
 }
 
+const previews = sources.map((s,i)=>{
+  const button = make('button');
+  button.onclick=()=>{
+    controls[i].checked=!controls[i].checked;
+    render();
+  };
+  $('alternatives').append(button);
+  return button;
+});
+
 function render() {
   const ids = sources.filter((s,i)=>controls[i].checked).map(s=>s.id);
   const data = compose(mode,ids);
+  alternatives(mode,ids).forEach(({source,remove,outcome,relevant},i)=>{
+    const label = (remove?'Remove ':'Restore ')+number(source.id)+' · '+source.short;
+    const suffix = relevant===1?' relevant source':' relevant sources';
+    previews[i].replaceChildren(make('strong',label),make('span',outcome+' · '+relevant+suffix));
+  });
   for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   const {conflicts,refusal,stale,context} = data;
   const summary = ids.length+' of 4 sources · '+(refusal?'Brief withheld':
